@@ -126,27 +126,28 @@ CardView.h                  CardItemView.h
 ```objc
 - (void)panGestHandle:(UIPanGestureRecognizer *)panGest {
     if (panGest.state == UIGestureRecognizerStateChanged) {
-        CGPoint movePoint = [panGest translationInView:self];
-        _isLeft = (movePoint.x < 0);
+        CGPoint movePoint = [panGest translationInView:self.superview];
         self.center = CGPointMake(self.center.x + movePoint.x, self.center.y + movePoint.y);
+        _isLeft = (self.center.x < _originalCenter.x);
         
-        CGFloat angle = (self.center.x - self.frame.size.width / 2.0) / self.frame.size.width / 4.0;
+        CGFloat angle = (self.center.x - _originalCenter.x) / self.frame.size.width / 4.0;
         _currentAngle = angle;
         self.transform = CGAffineTransformMakeRotation(-angle);
         
-        [panGest setTranslation:CGPointZero inView:self];
+        [panGest setTranslation:CGPointZero inView:self.superview];
         if ([self.delegate respondsToSelector:@selector(cardItemViewDidMoveRate:anmate:)]) {
             CGFloat rate = fabs(angle)/0.15>1 ? 1 : fabs(angle)/0.15;
             [self.delegate cardItemViewDidMoveRate:rate anmate:NO];
         }
         
     } else if (panGest.state == UIGestureRecognizerStateEnded) {
-        CGPoint vel = [panGest velocityInView:self];
+        CGPoint vel = [panGest velocityInView:self.superview];
         if (vel.x > 800 || vel.x < - 800) {
+            _isLeft = (vel.x < 0);
             [self remove];
             return ;
         }
-        if (self.frame.origin.x + self.frame.size.width > 150 && self.frame.origin.x < self.frame.size.width - 150) {
+        if (self.center.x > 150 && self.center.x < self.superview.bounds.size.width - 150) {
             [UIView animateWithDuration:0.5 animations:^{
                 self.center = _originalCenter;
                 self.transform = CGAffineTransformMakeRotation(0);
@@ -155,6 +156,7 @@ CardView.h                  CardItemView.h
                 }
             }];
         } else {
+            _isLeft = (self.center.x < _originalCenter.x);
             [self remove];
         }
     }
